@@ -2,6 +2,7 @@ import { HubConnection, HubConnectionBuilder, LogLevel } from "@microsoft/signal
 import { makeAutoObservable, runInAction } from "mobx";
 import { ChatComment } from "../models/comment";
 import { store } from "./store";
+import { db, isDemo, save } from "../../demo/mockApi";
 
 export default class CommentStore {
     comments: ChatComment[] = [];
@@ -12,6 +13,10 @@ export default class CommentStore {
     }
 
     createHubConnection = (activityId: string) => {
+        if (isDemo) {
+            this.comments = (db.comments[activityId] || []).map(x => ({ ...x, createdAt: new Date(x.createdAt) }));
+            return;
+        }
         if (store.activityStore.selectedActivity) {
             this.hubConnection = new HubConnectionBuilder()
                 .withUrl(process.env.REACT_APP_CHAT_URL + '?activityId=' + activityId, {
@@ -52,6 +57,14 @@ export default class CommentStore {
 
     addComment = async (values: any) => {
         values.activityId = store.activityStore.selectedActivity?.id;
+        if (isDemo) {
+            const user = store.userStore.user!;
+            const comment = { id: Date.now(), createdAt: new Date(), body: values.body, username: user.username, displayName: user.displayName, image: user.image || "" };
+            db.comments[values.activityId] = [comment, ...(db.comments[values.activityId] || [])];
+            save();
+            runInAction(() => { this.comments.unshift(comment); });
+            return;
+        }
         try {
             await this.hubConnection?.invoke('SendComment', values);
         } catch (error) {

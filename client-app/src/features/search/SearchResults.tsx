@@ -1,3 +1,4 @@
+import { observer } from "mobx-react-lite";
 import React, { useEffect } from "react";
 import { Card, Image } from "semantic-ui-react";
 import { useLocation, Link } from "react-router-dom";
@@ -65,4 +66,4 @@ const SearchResults = () => {
   );
 };
 
-export default SearchResults;
+export default observer(SearchResults);
